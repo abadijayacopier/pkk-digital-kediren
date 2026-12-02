@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'screens/home_shell.dart';
 import 'screens/login_screen.dart';
+import 'screens/pkk_intro_screen.dart';
 import 'state/app_controller.dart';
 import 'theme/healthcare_theme.dart';
 import 'widgets/update_dialog.dart';
@@ -22,6 +23,7 @@ class PkkDigitalApp extends StatefulWidget {
 class _PkkDigitalAppState extends State<PkkDigitalApp> {
   final AppController _controller = AppController();
   final GlobalKey<NavigatorState> _navigatorKey = GlobalKey<NavigatorState>();
+  bool _introCompleted = false;
   bool _updateDialogShown = false;
 
   @override
@@ -32,12 +34,21 @@ class _PkkDigitalAppState extends State<PkkDigitalApp> {
 
   Future<void> _bootstrap() async {
     await _controller.initialize();
-    _checkUpdateOnStartup();
+    _maybeCheckUpdateAfterIntro();
   }
 
-  /// Otomatis cek pembaruan APK saat aplikasi dibuka (non-blocking bila offline)
+  void _handleIntroFinished() {
+    if (!mounted) return;
+    setState(() => _introCompleted = true);
+    _maybeCheckUpdateAfterIntro();
+  }
+
+  /// Otomatis cek pembaruan APK setelah animasi pembuka selesai
   /// dan tampilkan dialog update + progress download bila ada versi lebih baru.
-  Future<void> _checkUpdateOnStartup() async {
+  Future<void> _maybeCheckUpdateAfterIntro() async {
+    if (!_introCompleted || _controller.initializing || _updateDialogShown) {
+      return;
+    }
     final result = await _controller.checkForUpdates(silent: true);
     if (!mounted || !result.hasUpdate || _updateDialogShown) return;
     _updateDialogShown = true;
@@ -77,72 +88,35 @@ class _PkkDigitalAppState extends State<PkkDigitalApp> {
       home: AnimatedBuilder(
         animation: _controller,
         builder: (context, _) {
-          if (_controller.initializing) {
-            return const _SplashScreen();
+          final Widget activeScreen;
+          if (!_introCompleted || _controller.initializing) {
+            activeScreen = PkkIntroScreen(
+              key: const ValueKey('pkk_intro'),
+              onFinished: _handleIntroFinished,
+            );
+          } else if (_controller.isAuthenticated) {
+            activeScreen = HomeShell(
+              key: const ValueKey('home_shell'),
+              controller: _controller,
+            );
+          } else {
+            activeScreen = LoginScreen(
+              key: const ValueKey('login_screen'),
+              controller: _controller,
+            );
           }
-          if (_controller.isAuthenticated) {
-            return HomeShell(controller: _controller);
-          }
-          return LoginScreen(controller: _controller);
+
+          return AnimatedSwitcher(
+            duration: const Duration(milliseconds: 520),
+            switchInCurve: Curves.easeOutCubic,
+            switchOutCurve: Curves.easeInCubic,
+            transitionBuilder: (child, anim) => FadeTransition(
+              opacity: anim,
+              child: child,
+            ),
+            child: activeScreen,
+          );
         },
-      ),
-    );
-  }
-}
-
-class _SplashScreen extends StatelessWidget {
-  const _SplashScreen();
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: HealthcareColors.background,
-      body: Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              width: 84,
-              height: 84,
-              padding: const EdgeInsets.all(6),
-              decoration: BoxDecoration(
-                color: HealthcareColors.surface,
-                borderRadius: BorderRadius.circular(24),
-                border: Border.all(color: HealthcareColors.border),
-              ),
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(18),
-                child: Image.asset('assets/images/app_icon.png'),
-              ),
-            ),
-            const SizedBox(height: 18),
-            const Text(
-              'PKK Digital',
-              style: TextStyle(
-                fontSize: 22,
-                fontWeight: FontWeight.w800,
-                color: HealthcareColors.textPrimary,
-              ),
-            ),
-            const SizedBox(height: 4),
-            const Text(
-              'Desa Kediren · Pokja IV',
-              style: TextStyle(
-                fontSize: 13,
-                color: HealthcareColors.textSecondary,
-              ),
-            ),
-            const SizedBox(height: 22),
-            const SizedBox(
-              width: 26,
-              height: 26,
-              child: CircularProgressIndicator(
-                strokeWidth: 2.6,
-                color: HealthcareColors.primary,
-              ),
-            ),
-          ],
-        ),
       ),
     );
   }

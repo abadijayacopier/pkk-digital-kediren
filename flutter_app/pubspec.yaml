@@ -1,7 +1,7 @@
 name: pkk_digital_kediren
 description: "PKK Digital – Desa Kediren (Pokja IV) aplikasi Flutter Android dengan auto-update APK, survei peta GPS, QR code, dan cetak PDF."
 publish_to: 'none'
-version: 1.0.6+7
+version: 1.0.7+8
 
 environment:
   sdk: ^3.10.0

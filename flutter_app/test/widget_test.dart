@@ -1,7 +1,9 @@
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pkk_digital_kediren/models/pokja_module.dart';
 import 'package:pkk_digital_kediren/models/update_info.dart';
 import 'package:pkk_digital_kediren/models/village_profile.dart';
+import 'package:pkk_digital_kediren/screens/pkk_intro_screen.dart';
 import 'package:pkk_digital_kediren/services/print_export_service.dart';
 import 'package:pkk_digital_kediren/services/storage_service.dart';
 import 'package:pkk_digital_kediren/widgets/healthcare_widgets.dart';
@@ -136,5 +138,21 @@ void main() {
       // Automatic sequential renumbering from 1 instead of 99
       expect(html, contains('<tr><td>1</td>'));
     });
+  });
+
+  testWidgets('PkkIntroScreen renders National PKK theme and skip button works',
+      (tester) async {
+    var finished = false;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: PkkIntroScreen(onFinished: () => finished = true),
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 600));
+    expect(find.text('PKK DIGITAL KEDIREN'), findsOneWidget);
+    expect(find.text('10 PROGRAM POKOK PKK'), findsOneWidget);
+    await tester.tap(find.text('Lewati'));
+    await tester.pump();
+    expect(finished, isTrue);
   });
 }
