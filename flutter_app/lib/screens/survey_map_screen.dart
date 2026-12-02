@@ -391,7 +391,7 @@ class _SurveyMapScreenState extends State<SurveyMapScreen> {
 
         // Top floating header card
         Positioned(
-          top: 12,
+          top: MediaQuery.of(context).padding.top + 12,
           left: 14,
           right: 14,
           child: HealthcareCard(

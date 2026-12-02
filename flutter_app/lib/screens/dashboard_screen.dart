@@ -25,13 +25,28 @@ class DashboardScreen extends StatelessWidget {
     required this.onExportAllPdf,
   });
 
+  (Color bg, Color fg) _pastelForIndex(int index) {
+    const palettes = [
+      (HealthcareColors.pastelMint, HealthcareColors.primary),
+      (HealthcareColors.pastelSky, Color(0xFF1E5E96)),
+      (HealthcareColors.pastelPeach, Color(0xFFB36216)),
+      (HealthcareColors.pastelLavender, Color(0xFF6342A8)),
+      (HealthcareColors.pastelRose, Color(0xFFB53B57)),
+      (HealthcareColors.pastelMint, Color(0xFF207567)),
+      (HealthcareColors.pastelSky, Color(0xFF24698F)),
+    ];
+    return palettes[index % palettes.length];
+  }
+
   @override
   Widget build(BuildContext context) {
     final user = controller.user;
     final dash = controller.dashboard;
     final mods = controller.modules;
     final update = controller.updateCheck;
-    final todayLabel = DateFormat('EEEE, d MMM yyyy', 'id_ID').format(DateTime.now());
+    final todayLabel =
+        DateFormat('EEEE, d MMM yyyy', 'id_ID').format(DateTime.now());
+    final topPad = MediaQuery.of(context).padding.top;
 
     final bookStats = mods
         .map(
@@ -46,6 +61,28 @@ class DashboardScreen extends StatelessWidget {
       (prev, e) => e.count > prev ? e.count : prev,
     );
 
+    // 7 pintasan buku Pokja IV unggulan + 1 tombol "Semua Buku" = grid 4×2 yang rapi
+    const priorityKeys = [
+      'program',
+      'posyandu_ilp',
+      'kesehatan_ibu',
+      'kesehatan_bayi',
+      'imunisasi',
+      'pemeriksaan_gratis',
+      'lingkungan',
+    ];
+    final shortcutMods = <PokjaModule>[];
+    for (final key in priorityKeys) {
+      final hit = mods.where((m) => m.key == key);
+      if (hit.isNotEmpty) shortcutMods.add(hit.first);
+    }
+    for (final m in mods) {
+      if (shortcutMods.length >= 7) break;
+      if (!shortcutMods.any((x) => x.key == m.key)) {
+        shortcutMods.add(m);
+      }
+    }
+
     return RefreshIndicator(
       color: HealthcareColors.primary,
       onRefresh: () async {
@@ -53,241 +90,388 @@ class DashboardScreen extends StatelessWidget {
         await controller.checkForUpdates(silent: true);
       },
       child: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
+        padding: const EdgeInsets.only(bottom: 32),
         children: [
-          // Header bergaya Healthcare Clinical Brief + ucapan otomatis pagi/siang/sore/malam
-          Row(
+          // 1. Curved Soft Header + Overlapping Floating Bar (inspirasi struktur super-app lembut)
+          Stack(
+            clipBehavior: Clip.none,
             children: [
-              CircleAvatar(
-                radius: 23,
-                backgroundColor: HealthcareColors.primary,
-                child: Text(
-                  user?.initials ?? 'PK',
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontWeight: FontWeight.w800,
-                    fontSize: 15,
+              Container(
+                width: double.infinity,
+                padding: EdgeInsets.fromLTRB(18, topPad + 16, 18, 72),
+                decoration: const BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: [
+                      HealthcareColors.primary,
+                      HealthcareColors.primaryDark,
+                    ],
+                  ),
+                  borderRadius: BorderRadius.vertical(
+                    bottom: Radius.circular(32),
                   ),
                 ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Row(
                       children: [
-                        Icon(
-                          GreetingHelper.currentIcon(),
-                          size: 14,
-                          color: HealthcareColors.primary,
+                        Container(
+                          width: 46,
+                          height: 46,
+                          decoration: BoxDecoration(
+                            color: Colors.white.withValues(alpha: 0.18),
+                            shape: BoxShape.circle,
+                            border: Border.all(
+                              color: Colors.white.withValues(alpha: 0.35),
+                              width: 1.5,
+                            ),
+                          ),
+                          alignment: Alignment.center,
+                          child: Text(
+                            user?.initials ?? 'PK',
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontWeight: FontWeight.w800,
+                              fontSize: 15,
+                            ),
+                          ),
                         ),
-                        const SizedBox(width: 5),
-                        Text(
-                          '${GreetingHelper.currentGreeting()},',
-                          style: const TextStyle(
-                            fontSize: 12.5,
-                            fontWeight: FontWeight.w600,
-                            color: HealthcareColors.primary,
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(
+                                children: [
+                                  Icon(
+                                    GreetingHelper.currentIcon(),
+                                    size: 13.5,
+                                    color: const Color(0xFFB7F0DB),
+                                  ),
+                                  const SizedBox(width: 5),
+                                  Text(
+                                    '${GreetingHelper.currentGreeting()},',
+                                    style: const TextStyle(
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w600,
+                                      color: Color(0xFFB7F0DB),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              Text(
+                                user?.namaLengkap ?? 'Kader PKK',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  fontSize: 18,
+                                  fontWeight: FontWeight.w800,
+                                  color: Colors.white,
+                                  letterSpacing: -0.3,
+                                ),
+                              ),
+                              Text(
+                                '${controller.villageProfile.namaDesa} · $todayLabel',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontSize: 11.5,
+                                  color: Colors.white.withValues(alpha: 0.8),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 5,
+                          ),
+                          decoration: BoxDecoration(
+                            color: Colors.white.withValues(alpha: 0.16),
+                            borderRadius: BorderRadius.circular(999),
+                          ),
+                          child: Text(
+                            user?.role ?? 'KADER',
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 11,
+                              fontWeight: FontWeight.w700,
+                            ),
                           ),
                         ),
                       ],
                     ),
-                    Text(
-                      user?.namaLengkap ?? 'Kader PKK',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        fontSize: 18,
-                        fontWeight: FontWeight.w800,
-                        color: HealthcareColors.textPrimary,
-                        letterSpacing: -0.3,
-                      ),
-                    ),
-                    Text(
-                      '${user?.role ?? 'KADER'} · ${controller.villageProfile.namaDesa} · $todayLabel',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        fontSize: 11.5,
-                        color: HealthcareColors.textSecondary,
+                    const SizedBox(height: 16),
+
+                    // Pill Search Bar lembut (tap untuk langsung ke direktori buku)
+                    Material(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(999),
+                      child: InkWell(
+                        onTap: onOpenBooksTab,
+                        borderRadius: BorderRadius.circular(999),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 15,
+                            vertical: 11,
+                          ),
+                          child: Row(
+                            children: [
+                              const Icon(
+                                Icons.search_rounded,
+                                size: 20,
+                                color: HealthcareColors.textMuted,
+                              ),
+                              const SizedBox(width: 10),
+                              Expanded(
+                                child: Text(
+                                  'Cari ${mods.length} buku administrasi Pokja IV...',
+                                  style: const TextStyle(
+                                    fontSize: 13,
+                                    color: HealthcareColors.textMuted,
+                                  ),
+                                ),
+                              ),
+                              GestureDetector(
+                                onTap: onOpenQrScanner,
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 10,
+                                    vertical: 5,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: HealthcareColors.primarySoft,
+                                    borderRadius: BorderRadius.circular(999),
+                                  ),
+                                  child: const Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Icon(
+                                        Icons.qr_code_scanner_rounded,
+                                        size: 14,
+                                        color: HealthcareColors.primaryDark,
+                                      ),
+                                      SizedBox(width: 4),
+                                      Text(
+                                        'Scan',
+                                        style: TextStyle(
+                                          fontSize: 11.5,
+                                          fontWeight: FontWeight.w700,
+                                          color: HealthcareColors.primaryDark,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
                       ),
                     ),
                   ],
                 ),
               ),
-              IconButton.filledTonal(
-                tooltip: 'Pindai QR Data',
-                style: IconButton.styleFrom(
-                  backgroundColor: HealthcareColors.primarySoft,
-                  foregroundColor: HealthcareColors.primaryDark,
-                ),
-                onPressed: onOpenQrScanner,
-                icon: const Icon(Icons.qr_code_scanner_rounded, size: 20),
-              ),
-            ],
-          ),
-          const SizedBox(height: 14),
 
-          // Quick CTA Pill bergaya Healthcare ("Prep me for my 10:30 visit")
-          Row(
-            children: [
-              Expanded(
-                child: FilledButton.icon(
-                  onPressed: onOpenBooksTab,
-                  style: FilledButton.styleFrom(
-                    minimumSize: const Size(0, 42),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(999),
-                    ),
+              // Floating Ringkasan + Aksi Cepat Card (mengambang lembut menimpa kurva header)
+              Positioned(
+                left: 16,
+                right: 16,
+                bottom: -64,
+                child: HealthcareCard(
+                  radius: 24,
+                  padding: const EdgeInsets.fromLTRB(14, 14, 14, 12),
+                  child: Column(
+                    children: [
+                      // Baris metrik ringkas
+                      Row(
+                        children: [
+                          _miniMetric(
+                            'Total Data',
+                            '${dash?.totalRecords ?? 0}',
+                            HealthcareColors.primary,
+                          ),
+                          _verticalDivider(),
+                          _miniMetric(
+                            'Buku Terisi',
+                            '${dash?.filledBooksCount ?? 0}/${mods.length}',
+                            const Color(0xFF1E5E96),
+                          ),
+                          _verticalDivider(),
+                          _miniMetric(
+                            '30 Hari',
+                            '${dash?.activity30Days ?? 0} log',
+                            const Color(0xFFB36216),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 12),
+                      const Divider(height: 1),
+                      const SizedBox(height: 8),
+                      // Baris 4 aksi cepat melingkar lembut
+                      Row(
+                        children: [
+                          SoftQuickActionButton(
+                            icon: Icons.qr_code_scanner_rounded,
+                            label: 'Scan QR',
+                            bgColor: HealthcareColors.pastelMint,
+                            iconColor: HealthcareColors.primary,
+                            onTap: onOpenQrScanner,
+                          ),
+                          SoftQuickActionButton(
+                            icon: Icons.map_outlined,
+                            label: 'Survei',
+                            bgColor: HealthcareColors.pastelSky,
+                            iconColor: const Color(0xFF1E5E96),
+                            onTap: onOpenSurveyMap,
+                          ),
+                          SoftQuickActionButton(
+                            icon: Icons.picture_as_pdf_outlined,
+                            label: 'PDF 17',
+                            bgColor: HealthcareColors.pastelPeach,
+                            iconColor: const Color(0xFFB36216),
+                            onTap: onExportAllPdf,
+                          ),
+                          SoftQuickActionButton(
+                            icon: user?.isAdmin == true
+                                ? Icons.cloud_upload_outlined
+                                : Icons.grid_view_rounded,
+                            label: user?.isAdmin == true ? 'Backup' : 'Buku',
+                            bgColor: HealthcareColors.pastelLavender,
+                            iconColor: const Color(0xFF6342A8),
+                            onTap: user?.isAdmin == true
+                                ? () => _handleQuickBackup(context)
+                                : onOpenBooksTab,
+                          ),
+                        ],
+                      ),
+                    ],
                   ),
-                  icon: const Icon(Icons.menu_book_rounded, size: 17),
-                  label: Text('Buka ${mods.length} Buku Pokja IV'),
                 ),
-              ),
-              const SizedBox(width: 8),
-              OutlinedButton.icon(
-                onPressed: onOpenSurveyMap,
-                style: OutlinedButton.styleFrom(
-                  minimumSize: const Size(0, 42),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(999),
-                  ),
-                ),
-                icon: const Icon(Icons.map_outlined, size: 17),
-                label: const Text('Peta'),
               ),
             ],
           ),
-          const SizedBox(height: 14),
 
-          // SafetyBanner untuk Update Tersedia / Error / Status GPS
-          if (update?.hasUpdate == true) ...[
-            SafetyBanner(
-              title: 'Pembaruan Aplikasi v${update!.availableUpdate!.version}',
-              subtitle:
-                  'Versi baru tersedia (${update.availableUpdate!.asset.formattedSize}). Ketuk untuk update sekarang.',
-              tone: update.availableUpdate!.forceUpdate
-                  ? BannerTone.alert
-                  : BannerTone.info,
-              trailing: const Icon(
-                Icons.arrow_forward_ios_rounded,
-                size: 14,
-                color: HealthcareColors.infoFg,
-              ),
-              onTap: () => showAppUpdateDialog(
-                context: context,
-                updateService: controller.updater,
-                installed: update.installed,
-                updateInfo: update.availableUpdate!,
-              ),
-            ),
-            const SizedBox(height: 12),
-          ] else if (controller.dashboardError != null) ...[
-            SafetyBanner(
-              title: 'Sinkronisasi Tertunda',
-              subtitle: controller.dashboardError!,
-              tone: BannerTone.alert,
-              onTap: controller.refreshDashboard,
-            ),
-            const SizedBox(height: 12),
-          ] else ...[
-            SafetyBanner(
-              title: controller.gpsStatus?.isReady == true
-                  ? 'GPS & Administrasi Siap Operasional'
-                  : 'Aktifkan GPS untuk Survei Lapangan',
-              subtitle: controller.gpsStatus?.isReady == true
-                  ? '${controller.surveyPins.length} titik survei tercatat di peta ${controller.villageProfile.namaDesa}.'
-                  : 'Buka Survei Maps atau Pengaturan untuk mengaktifkan penandaan koordinat otomatis.',
-              tone: controller.gpsStatus?.isReady == true
-                  ? BannerTone.success
-                  : BannerTone.warning,
-              icon: controller.gpsStatus?.isReady == true
-                  ? Icons.gps_fixed_rounded
-                  : Icons.location_off_outlined,
-              onTap: onOpenSurveyMap,
-            ),
-            const SizedBox(height: 12),
-          ],
+          const SizedBox(height: 78),
 
-          const HealthcareSectionHeader(
-            title: 'Ringkasan Pokja IV Hari Ini',
-          ),
-          const SizedBox(height: 10),
-
-          // MeasurementRowCard (persis seperti Blood pressure / Heart rate / SpO2 pada gambar referensi!)
-          MeasurementRowCard(
-            metrics: [
-              MetricCellData(
-                label: 'Total Data',
-                value: '${dash?.totalRecords ?? 0}',
-                unit: 'catatan',
-              ),
-              MetricCellData(
-                label: 'Buku Terisi',
-                value: '${dash?.filledBooksCount ?? 0}/${mods.length}',
-                unit: 'buku aktif',
-              ),
-              MetricCellData(
-                label: '30 Hari',
-                value: '${dash?.activity30Days ?? 0}',
-                unit: 'aktivitas',
-              ),
-            ],
-          ),
-          const SizedBox(height: 14),
-
-          // TrendChart bergaya Healthcare (smooth curved area line chart + pill badge "6 bulan")
-          _buildTrendChartCard(context, dash?.monthly ?? const []),
-          const SizedBox(height: 14),
-
-          // Kartu ringkasan 17 buku dengan progress bar modern
-          _buildBooksSummaryCard(context, bookStats, maxBookCount, dash?.totalRecords ?? 0),
-          const SizedBox(height: 14),
-
-          // Kartu Aktivitas Terbaru (persis gaya "Since last visit" pada gambar referensi)
-          _buildRecentActivityCard(context),
-          const SizedBox(height: 14),
-
-          // Tombol aksi cepat PDF Gabungan & Admin Backup
-          HealthcareCard(
+          // Body konten dengan padding lembut
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                const Text(
-                  'Aksi Cepat Administrasi',
-                  style: TextStyle(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w700,
-                    color: HealthcareColors.textPrimary,
+                // Banner Status (Update / Error / GPS)
+                if (update?.hasUpdate == true) ...[
+                  SafetyBanner(
+                    title:
+                        'Pembaruan Aplikasi v${update!.availableUpdate!.version}',
+                    subtitle:
+                        'Versi baru siap dipasang (${update.availableUpdate!.asset.formattedSize}). Ketuk untuk update.',
+                    tone: update.availableUpdate!.forceUpdate
+                        ? BannerTone.alert
+                        : BannerTone.info,
+                    trailing: const Icon(
+                      Icons.arrow_forward_ios_rounded,
+                      size: 14,
+                      color: HealthcareColors.infoFg,
+                    ),
+                    onTap: () => showAppUpdateDialog(
+                      context: context,
+                      updateService: controller.updater,
+                      installed: update.installed,
+                      updateInfo: update.availableUpdate!,
+                    ),
                   ),
-                ),
-                const SizedBox(height: 4),
-                const Text(
-                  'Cetak arsip gabungan 17 buku F4 Folio persis format web atau buat backup cloud.',
-                  style: TextStyle(
-                    fontSize: 12.5,
-                    color: HealthcareColors.textSecondary,
+                  const SizedBox(height: 16),
+                ] else if (controller.dashboardError != null) ...[
+                  SafetyBanner(
+                    title: 'Sinkronisasi Tertunda',
+                    subtitle: controller.dashboardError!,
+                    tone: BannerTone.alert,
+                    onTap: controller.refreshDashboard,
                   ),
-                ),
-                const SizedBox(height: 12),
-                FilledButton.tonalIcon(
-                  onPressed: onExportAllPdf,
-                  style: FilledButton.styleFrom(
-                    backgroundColor: HealthcareColors.primarySoft,
-                    foregroundColor: HealthcareColors.primaryDark,
+                  const SizedBox(height: 16),
+                ] else ...[
+                  SafetyBanner(
+                    title: controller.gpsStatus?.isReady == true
+                        ? 'GPS Lapangan Siap Aktif'
+                        : 'Aktifkan GPS untuk Survei Peta',
+                    subtitle: controller.gpsStatus?.isReady == true
+                        ? '${controller.surveyPins.length} titik survei tercatat di ${controller.villageProfile.namaDesa}.'
+                        : 'Ketuk untuk membuka Survei Maps dan aktifkan lokasi perangkat.',
+                    tone: controller.gpsStatus?.isReady == true
+                        ? BannerTone.success
+                        : BannerTone.warning,
+                    icon: controller.gpsStatus?.isReady == true
+                        ? Icons.gps_fixed_rounded
+                        : Icons.location_off_outlined,
+                    onTap: onOpenSurveyMap,
                   ),
-                  icon: const Icon(Icons.picture_as_pdf_outlined, size: 19),
-                  label: const Text('Cetak / PDF Gabungan (17 Buku)'),
-                ),
-                if (user?.isAdmin == true) ...[
-                  const SizedBox(height: 8),
-                  OutlinedButton.icon(
-                    onPressed: () => _handleQuickBackup(context),
-                    icon: const Icon(Icons.cloud_upload_outlined, size: 19),
-                    label: const Text('Backup Google Drive Sekarang (Admin)'),
-                  ),
+                  const SizedBox(height: 18),
                 ],
+
+                // 2. Grid Layanan Cepat 4×2 bergaya super-app lembut
+                HealthcareSectionHeader(
+                  title: 'Layanan Cepat Pokja IV',
+                  subtitle: 'Akses instan buku administrasi yang paling sering dipakai',
+                  trailing: TextButton(
+                    onPressed: onOpenBooksTab,
+                    child: const Text('Semua'),
+                  ),
+                ),
+                const SizedBox(height: 10),
+                HealthcareCard(
+                  padding: const EdgeInsets.fromLTRB(10, 14, 10, 10),
+                  child: GridView.count(
+                    crossAxisCount: 4,
+                    shrinkWrap: true,
+                    physics: const NeverScrollableScrollPhysics(),
+                    mainAxisSpacing: 8,
+                    crossAxisSpacing: 4,
+                    childAspectRatio: 0.8,
+                    children: [
+                      for (var i = 0; i < shortcutMods.length; i++)
+                        SoftServiceIconTile(
+                          icon: shortcutMods[i].icon,
+                          label: shortcutMods[i].shortTitle,
+                          bgColor: _pastelForIndex(i).$1,
+                          iconColor: _pastelForIndex(i).$2,
+                          badgeCount: dash?.summaryCounts[shortcutMods[i].key],
+                          onTap: () => onOpenModule(shortcutMods[i]),
+                        ),
+                      SoftServiceIconTile(
+                        icon: Icons.apps_rounded,
+                        label: 'Semua\n${mods.length} Buku',
+                        bgColor: HealthcareColors.surfaceSubtle,
+                        iconColor: HealthcareColors.textPrimary,
+                        onTap: onOpenBooksTab,
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 20),
+
+                // 3. Grafik Tren Aktivitas Modern
+                _buildTrendChartCard(context),
+                const SizedBox(height: 20),
+
+                // 4. Sorotan Buku Teraktif (Horizontal Soft Carousel)
+                HealthcareSectionHeader(
+                  title: 'Sorotan Buku Teraktif',
+                  subtitle: 'Geser untuk melihat sebaran data tiap buku',
+                  trailing: HealthcarePillBadge(
+                    text: '${dash?.totalRecords ?? 0} total',
+                  ),
+                ),
+                const SizedBox(height: 10),
+                _buildHorizontalBookHighlights(bookStats, maxBookCount),
+                const SizedBox(height: 20),
+
+                // 5. Aktivitas Terbaru
+                _buildRecentActivityCard(context),
               ],
             ),
           ),
@@ -296,10 +480,46 @@ class DashboardScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildTrendChartCard(
-    BuildContext context,
-    List<dynamic> monthly,
-  ) {
+  Widget _miniMetric(String label, String value, Color accent) {
+    return Expanded(
+      child: Column(
+        children: [
+          Text(
+            value,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              fontSize: 16.5,
+              fontWeight: FontWeight.w800,
+              color: accent,
+              letterSpacing: -0.3,
+            ),
+          ),
+          const SizedBox(height: 2),
+          Text(
+            label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(
+              fontSize: 11,
+              fontWeight: FontWeight.w600,
+              color: HealthcareColors.textSecondary,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _verticalDivider() {
+    return Container(
+      width: 1,
+      height: 28,
+      color: HealthcareColors.border,
+    );
+  }
+
+  Widget _buildTrendChartCard(BuildContext context) {
     final points = controller.dashboard?.monthly ?? const [];
     final maxY = points.fold<double>(
       4,
@@ -308,6 +528,7 @@ class DashboardScreen extends StatelessWidget {
     final latestValue = points.isNotEmpty ? points.last.count : 0;
 
     return HealthcareCard(
+      padding: const EdgeInsets.all(18),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -318,16 +539,16 @@ class DashboardScreen extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Tren Aktivitas Pokja IV',
+                      'Tren Aktivitas Bulanan',
                       style: TextStyle(
                         fontSize: 15.5,
-                        fontWeight: FontWeight.w700,
+                        fontWeight: FontWeight.w800,
                         color: HealthcareColors.textPrimary,
                       ),
                     ),
                     SizedBox(height: 2),
                     Text(
-                      'Perubahan & penambahan data bulanan',
+                      'Pertumbuhan data administrasi Pokja IV',
                       style: TextStyle(
                         fontSize: 12,
                         color: HealthcareColors.textSecondary,
@@ -343,7 +564,7 @@ class DashboardScreen extends StatelessWidget {
           ),
           const SizedBox(height: 18),
           SizedBox(
-            height: 165,
+            height: 160,
             child: points.isEmpty
                 ? Center(
                     child: Text(
@@ -436,17 +657,19 @@ class DashboardScreen extends StatelessWidget {
                       lineBarsData: [
                         LineChartBarData(
                           isCurved: true,
-                          curveSmoothness: 0.3,
+                          curveSmoothness: 0.35,
                           color: HealthcareColors.primary,
-                          barWidth: 2.8,
+                          barWidth: 3,
                           isStrokeCapRound: true,
                           spots: List.generate(
                             points.length,
-                            (i) => FlSpot(i.toDouble(), points[i].count.toDouble()),
+                            (i) =>
+                                FlSpot(i.toDouble(), points[i].count.toDouble()),
                           ),
                           dotData: FlDotData(
                             show: true,
-                            getDotPainter: (spot, _, _, idx) => FlDotCirclePainter(
+                            getDotPainter: (spot, _, _, idx) =>
+                                FlDotCirclePainter(
                               radius: idx == points.length - 1 ? 5 : 3,
                               color: idx == points.length - 1
                                   ? HealthcareColors.primary
@@ -461,8 +684,8 @@ class DashboardScreen extends StatelessWidget {
                               begin: Alignment.topCenter,
                               end: Alignment.bottomCenter,
                               colors: [
-                                HealthcareColors.primary.withValues(alpha: 0.24),
-                                HealthcareColors.primary.withValues(alpha: 0.01),
+                                HealthcareColors.primary.withValues(alpha: 0.22),
+                                HealthcareColors.primary.withValues(alpha: 0.0),
                               ],
                             ),
                           ),
@@ -471,43 +694,136 @@ class DashboardScreen extends StatelessWidget {
                     ),
                   ),
           ),
-          const SizedBox(height: 8),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              const Text(
-                'Bulan terakhir tercatat',
-                style: TextStyle(
-                  fontSize: 12,
-                  color: HealthcareColors.textSecondary,
+          const SizedBox(height: 10),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+            decoration: BoxDecoration(
+              color: HealthcareColors.primaryTint,
+              borderRadius: BorderRadius.circular(14),
+            ),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                const Text(
+                  'Aktivitas bulan terakhir',
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                    color: HealthcareColors.primaryDark,
+                  ),
                 ),
-              ),
-              Text(
-                '$latestValue aktivitas',
-                style: const TextStyle(
-                  fontSize: 13.5,
-                  fontWeight: FontWeight.w800,
-                  color: HealthcareColors.primaryDark,
+                Text(
+                  '$latestValue perubahan data',
+                  style: const TextStyle(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w800,
+                    color: HealthcareColors.primary,
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ],
       ),
     );
   }
 
-  Widget _buildBooksSummaryCard(
-    BuildContext context,
+  Widget _buildHorizontalBookHighlights(
     List<({PokjaModule module, int count})> bookStats,
     int maxBookCount,
-    int totalRecords,
   ) {
-    final topBooks = List.of(bookStats)
+    final sorted = List.of(bookStats)
       ..sort((a, b) => b.count.compareTo(a.count));
-    final visible = topBooks.take(6).toList();
+    final items = sorted.take(8).toList();
 
+    if (items.isEmpty) {
+      return const HealthcareCard(
+        child: Center(
+          child: Text(
+            'Memuat ringkasan buku...',
+            style: TextStyle(color: HealthcareColors.textMuted),
+          ),
+        ),
+      );
+    }
+
+    return SizedBox(
+      height: 142,
+      child: ListView.separated(
+        scrollDirection: Axis.horizontal,
+        clipBehavior: Clip.none,
+        itemCount: items.length,
+        separatorBuilder: (_, _) => const SizedBox(width: 12),
+        itemBuilder: (_, i) {
+          final item = items[i];
+          final (bg, fg) = _pastelForIndex(i);
+          final ratio = item.count == 0
+              ? 0.06
+              : (item.count / maxBookCount).clamp(0.14, 1.0);
+          return SizedBox(
+            width: 172,
+            child: HealthcareCard(
+              radius: 22,
+              padding: const EdgeInsets.all(14),
+              onTap: () => onOpenModule(item.module),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Container(
+                        width: 36,
+                        height: 36,
+                        decoration: BoxDecoration(
+                          color: bg,
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: Icon(item.module.icon, color: fg, size: 19),
+                      ),
+                      const Spacer(),
+                      HealthcarePillBadge(
+                        text: '${item.count}',
+                        backgroundColor: bg,
+                        textColor: fg,
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 10),
+                  Expanded(
+                    child: Text(
+                      item.module.shortTitle,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.w800,
+                        color: HealthcareColors.textPrimary,
+                        height: 1.2,
+                      ),
+                    ),
+                  ),
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(99),
+                    child: LinearProgressIndicator(
+                      value: ratio,
+                      minHeight: 5,
+                      backgroundColor: HealthcareColors.surfaceSubtle,
+                      valueColor: AlwaysStoppedAnimation<Color>(fg),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _buildRecentActivityCard(BuildContext context) {
+    final activities = controller.dashboard?.activities ?? const [];
     return HealthcareCard(
+      padding: const EdgeInsets.all(18),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -518,16 +834,16 @@ class DashboardScreen extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Distribusi Buku Administrasi',
+                      'Aktivitas Terbaru',
                       style: TextStyle(
                         fontSize: 15.5,
-                        fontWeight: FontWeight.w700,
+                        fontWeight: FontWeight.w800,
                         color: HealthcareColors.textPrimary,
                       ),
                     ),
                     SizedBox(height: 2),
                     Text(
-                      'Ketuk buku untuk langsung mengelola data',
+                      'Riwayat perubahan data oleh kader & admin',
                       style: TextStyle(
                         fontSize: 12,
                         color: HealthcareColors.textSecondary,
@@ -536,123 +852,14 @@ class DashboardScreen extends StatelessWidget {
                   ],
                 ),
               ),
-              HealthcarePillBadge(text: '$totalRecords data'),
-            ],
-          ),
-          const SizedBox(height: 14),
-          if (visible.isEmpty)
-            const Padding(
-              padding: EdgeInsets.symmetric(vertical: 16),
-              child: Center(
-                child: Text(
-                  'Daftar buku sedang dimuat...',
-                  style: TextStyle(color: HealthcareColors.textMuted),
-                ),
-              ),
-            )
-          else
-            for (final item in visible) ...[
-              InkWell(
-                onTap: () => onOpenModule(item.module),
-                borderRadius: BorderRadius.circular(12),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 7),
-                  child: Column(
-                    children: [
-                      Row(
-                        children: [
-                          Icon(
-                            item.module.icon,
-                            size: 16,
-                            color: HealthcareColors.primary,
-                          ),
-                          const SizedBox(width: 8),
-                          Expanded(
-                            child: Text(
-                              item.module.shortTitle,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                fontSize: 13,
-                                fontWeight: FontWeight.w600,
-                                color: HealthcareColors.textPrimary,
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                          Text(
-                            '${item.count}',
-                            style: const TextStyle(
-                              fontSize: 13,
-                              fontWeight: FontWeight.w800,
-                              color: HealthcareColors.primaryDark,
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 6),
-                      ClipRRect(
-                        borderRadius: BorderRadius.circular(99),
-                        child: LinearProgressIndicator(
-                          value: item.count == 0
-                              ? 0.02
-                              : (item.count / maxBookCount).clamp(0.05, 1.0),
-                          minHeight: 7,
-                          backgroundColor: HealthcareColors.surfaceSubtle,
-                          valueColor: const AlwaysStoppedAnimation<Color>(
-                            HealthcareColors.primary,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ],
-          const SizedBox(height: 8),
-          SizedBox(
-            width: double.infinity,
-            child: FilledButton.tonal(
-              onPressed: onOpenBooksTab,
-              style: FilledButton.styleFrom(
-                backgroundColor: HealthcareColors.primaryTint,
-                foregroundColor: HealthcareColors.primaryDark,
-                minimumSize: const Size(0, 42),
-              ),
-              child: Text('Lihat Semua ${bookStats.length} Buku Pokja IV'),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildRecentActivityCard(BuildContext context) {
-    final activities = controller.dashboard?.activities ?? const [];
-    return HealthcareCard(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              const Expanded(
-                child: Text(
-                  'Aktivitas Terakhir',
-                  style: TextStyle(
-                    fontSize: 15.5,
-                    fontWeight: FontWeight.w700,
-                    color: HealthcareColors.textPrimary,
-                  ),
-                ),
-              ),
               HealthcarePillBadge(
-                text: '${activities.length} catatan',
+                text: '${activities.length}',
                 backgroundColor: HealthcareColors.surfaceSubtle,
                 textColor: HealthcareColors.textSecondary,
               ),
             ],
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: 12),
           if (activities.isEmpty)
             const Padding(
               padding: EdgeInsets.symmetric(vertical: 14),
@@ -668,10 +875,24 @@ class DashboardScreen extends StatelessWidget {
             )
           else
             for (var i = 0; i < activities.take(5).length; i++) ...[
-              if (i > 0) const Divider(height: 16),
+              if (i > 0) const Divider(height: 18),
               Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
+                  Container(
+                    width: 34,
+                    height: 34,
+                    decoration: BoxDecoration(
+                      color: HealthcareColors.primaryTint,
+                      borderRadius: BorderRadius.circular(11),
+                    ),
+                    child: const Icon(
+                      Icons.history_rounded,
+                      size: 17,
+                      color: HealthcareColors.primary,
+                    ),
+                  ),
+                  const SizedBox(width: 10),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -716,7 +937,8 @@ class DashboardScreen extends StatelessWidget {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
-              (res['message'] ?? 'Backup Google Drive berhasil dibuat.').toString(),
+              (res['message'] ?? 'Backup Google Drive berhasil dibuat.')
+                  .toString(),
             ),
           ),
         );

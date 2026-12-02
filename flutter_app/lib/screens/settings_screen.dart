@@ -514,8 +514,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final installed = c.updateCheck?.installed;
     final hasUpdate = c.updateCheck?.hasUpdate == true;
 
+    final topPad = MediaQuery.of(context).padding.top;
     return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
+      padding: EdgeInsets.fromLTRB(16, topPad + 14, 16, 32),
       children: [
         const Text(
           'Pengaturan & Sistem',

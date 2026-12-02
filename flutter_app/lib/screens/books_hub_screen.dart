@@ -37,27 +37,27 @@ class _BooksHubScreenState extends State<BooksHubScreen> {
     switch (group) {
       case 'Kesehatan Keluarga':
         return (
-          const Color(0xFF2B6E57),
-          const Color(0xFFDCEEE7),
-          const Color(0xFF1A4B3A),
+          HealthcareColors.primary,
+          HealthcareColors.pastelMint,
+          HealthcareColors.primaryDark,
         );
       case 'Program & Kelembagaan':
         return (
-          const Color(0xFF1E5A8A),
-          const Color(0xFFE6F1FA),
-          const Color(0xFF153F63),
+          const Color(0xFF1E5E96),
+          HealthcareColors.pastelSky,
+          const Color(0xFF154169),
         );
       case 'Lingkungan & Perencanaan':
         return (
-          const Color(0xFF2E7D6B),
-          const Color(0xFFE1F3EE),
-          const Color(0xFF1A5246),
+          const Color(0xFF6342A8),
+          HealthcareColors.pastelLavender,
+          const Color(0xFF432A78),
         );
       case 'Kehadiran':
         return (
-          const Color(0xFF9A6112),
-          const Color(0xFFFEF3DF),
-          const Color(0xFF6F430A),
+          const Color(0xFFB36216),
+          HealthcareColors.pastelPeach,
+          const Color(0xFF7A410C),
         );
       default:
         return (
@@ -90,6 +90,7 @@ class _BooksHubScreenState extends State<BooksHubScreen> {
     final totalRecords = widget.controller.dashboard?.totalRecords ?? 0;
     final filledBooks = widget.controller.dashboard?.filledBooksCount ?? 0;
     final maxCount = counts.values.fold<int>(1, (a, b) => b > a ? b : a);
+    final topPad = MediaQuery.of(context).padding.top;
 
     final availableGroups = <String>[
       'Semua',
@@ -113,205 +114,110 @@ class _BooksHubScreenState extends State<BooksHubScreen> {
       onRefresh: widget.controller.refreshDashboard,
       child: CustomScrollView(
         slivers: [
-          SliverPadding(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-            sliver: SliverToBoxAdapter(
+          // Soft Curved Header
+          SliverToBoxAdapter(
+            child: Container(
+              padding: EdgeInsets.fromLTRB(18, topPad + 16, 18, 20),
+              decoration: const BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [
+                    HealthcareColors.primary,
+                    HealthcareColors.primaryDark,
+                  ],
+                ),
+                borderRadius: BorderRadius.vertical(
+                  bottom: Radius.circular(30),
+                ),
+              ),
               child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  // Header Modern
                   Row(
                     children: [
-                      const Expanded(
+                      Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text(
+                            const Text(
                               'Buku Pokja IV',
                               style: TextStyle(
                                 fontSize: 22,
                                 fontWeight: FontWeight.w800,
-                                color: HealthcareColors.textPrimary,
+                                color: Colors.white,
                                 letterSpacing: -0.4,
                               ),
                             ),
-                            SizedBox(height: 2),
+                            const SizedBox(height: 2),
                             Text(
-                              'Menu administrasi modern TP PKK Desa Kediren',
+                              '$totalRecords data · $filledBooks/${mods.length} buku aktif',
                               style: TextStyle(
                                 fontSize: 12.5,
-                                color: HealthcareColors.textSecondary,
+                                color: Colors.white.withValues(alpha: 0.85),
                               ),
                             ),
                           ],
                         ),
                       ),
-                      IconButton.filledTonal(
+                      FilledButton.icon(
+                        onPressed: widget.onExportAllPdf,
+                        style: FilledButton.styleFrom(
+                          backgroundColor: Colors.white,
+                          foregroundColor: HealthcareColors.primaryDark,
+                          minimumSize: const Size(0, 38),
+                          padding: const EdgeInsets.symmetric(horizontal: 12),
+                        ),
+                        icon: const Icon(
+                          Icons.picture_as_pdf_outlined,
+                          size: 16,
+                        ),
+                        label: const Text(
+                          'PDF 17',
+                          style: TextStyle(fontSize: 12),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      IconButton(
                         tooltip: 'Pindai QR Data',
                         style: IconButton.styleFrom(
-                          backgroundColor: HealthcareColors.primarySoft,
-                          foregroundColor: HealthcareColors.primaryDark,
+                          backgroundColor: Colors.white.withValues(alpha: 0.16),
+                          foregroundColor: Colors.white,
                         ),
                         onPressed: widget.onOpenQrScanner,
-                        icon: const Icon(Icons.qr_code_scanner_rounded, size: 20),
+                        icon: const Icon(
+                          Icons.qr_code_scanner_rounded,
+                          size: 20,
+                        ),
                       ),
                     ],
                   ),
                   const SizedBox(height: 14),
-
-                  // Hero Summary Card bergaya Healthcare
-                  Container(
-                    padding: const EdgeInsets.all(16),
-                    decoration: BoxDecoration(
-                      gradient: const LinearGradient(
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
-                        colors: [
-                          Color(0xFF2B6E57),
-                          Color(0xFF1D4F3E),
-                        ],
-                      ),
-                      borderRadius: BorderRadius.circular(22),
-                      boxShadow: const [
-                        BoxShadow(
-                          color: Color(0x222B6E57),
-                          blurRadius: 18,
-                          offset: Offset(0, 8),
-                        ),
-                      ],
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          children: [
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 10,
-                                vertical: 4,
-                              ),
-                              decoration: BoxDecoration(
-                                color: Colors.white.withValues(alpha: 0.16),
-                                borderRadius: BorderRadius.circular(999),
-                              ),
-                              child: const Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Icon(
-                                    Icons.auto_awesome,
-                                    size: 13,
-                                    color: Colors.white,
-                                  ),
-                                  SizedBox(width: 5),
-                                  Text(
-                                    'ADMINISTRASI TERPADU',
-                                    style: TextStyle(
-                                      color: Colors.white,
-                                      fontSize: 10.5,
-                                      fontWeight: FontWeight.w700,
-                                      letterSpacing: 0.6,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                            const Spacer(),
-                            Text(
-                              '$filledBooks/${mods.length} terisi',
-                              style: TextStyle(
-                                color: Colors.white.withValues(alpha: 0.9),
-                                fontSize: 12,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 12),
-                        Row(
-                          crossAxisAlignment: CrossAxisAlignment.end,
-                          children: [
-                            Text(
-                              '$totalRecords',
-                              style: const TextStyle(
-                                color: Colors.white,
-                                fontSize: 28,
-                                fontWeight: FontWeight.w800,
-                                letterSpacing: -0.6,
-                                height: 1,
-                              ),
-                            ),
-                            const SizedBox(width: 8),
-                            Padding(
-                              padding: const EdgeInsets.only(bottom: 3),
-                              child: Text(
-                                'total data di ${mods.length} buku',
-                                style: TextStyle(
-                                  color: Colors.white.withValues(alpha: 0.85),
-                                  fontSize: 12.5,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 14),
-                        Row(
-                          children: [
-                            Expanded(
-                              child: FilledButton.icon(
-                                onPressed: widget.onExportAllPdf,
-                                style: FilledButton.styleFrom(
-                                  backgroundColor: Colors.white,
-                                  foregroundColor: HealthcareColors.primaryDark,
-                                  minimumSize: const Size(0, 40),
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 12,
-                                  ),
-                                ),
-                                icon: const Icon(
-                                  Icons.picture_as_pdf_outlined,
-                                  size: 17,
-                                ),
-                                label: const Text(
-                                  'PDF Gabungan (17)',
-                                  style: TextStyle(fontSize: 12.5),
-                                ),
-                              ),
-                            ),
-                            const SizedBox(width: 8),
-                            FilledButton.icon(
-                              onPressed: widget.onOpenQrScanner,
-                              style: FilledButton.styleFrom(
-                                backgroundColor:
-                                    Colors.white.withValues(alpha: 0.16),
-                                foregroundColor: Colors.white,
-                                minimumSize: const Size(0, 40),
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 12,
-                                ),
-                              ),
-                              icon: const Icon(
-                                Icons.qr_code_scanner_rounded,
-                                size: 17,
-                              ),
-                              label: const Text(
-                                'Scan QR',
-                                style: TextStyle(fontSize: 12.5),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: 14),
-
-                  // Search field
+                  // Pill Search Bar lembut
                   TextField(
                     controller: _searchCtrl,
                     onChanged: (v) => setState(() => _query = v),
                     decoration: InputDecoration(
-                      hintText: 'Cari nama buku Pokja IV...',
+                      hintText: 'Cari nama buku atau kategori...',
                       prefixIcon: const Icon(Icons.search_rounded),
+                      filled: true,
+                      fillColor: Colors.white,
+                      contentPadding: const EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 12,
+                      ),
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(999),
+                        borderSide: BorderSide.none,
+                      ),
+                      enabledBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(999),
+                        borderSide: BorderSide.none,
+                      ),
+                      focusedBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(999),
+                        borderSide: BorderSide.none,
+                      ),
                       suffixIcon: _query.isNotEmpty
                           ? IconButton(
                               onPressed: () {
@@ -323,48 +229,50 @@ class _BooksHubScreenState extends State<BooksHubScreen> {
                           : null,
                     ),
                   ),
-                  const SizedBox(height: 10),
-
-                  // Filter Chips Kategori
-                  SizedBox(
-                    height: 38,
-                    child: ListView.separated(
-                      scrollDirection: Axis.horizontal,
-                      itemCount: availableGroups.length,
-                      separatorBuilder: (_, _) => const SizedBox(width: 8),
-                      itemBuilder: (_, i) {
-                        final group = availableGroups[i];
-                        final selected = _selectedGroup == group;
-                        return ChoiceChip(
-                          label: Text(
-                            group == 'Semua'
-                                ? 'Semua (${mods.length})'
-                                : _shortGroupLabel(group),
-                          ),
-                          selected: selected,
-                          showCheckmark: false,
-                          selectedColor: HealthcareColors.primary,
-                          backgroundColor: HealthcareColors.surface,
-                          labelStyle: TextStyle(
-                            fontSize: 12.5,
-                            fontWeight: FontWeight.w700,
-                            color: selected
-                                ? Colors.white
-                                : HealthcareColors.textSecondary,
-                          ),
-                          side: BorderSide(
-                            color: selected
-                                ? HealthcareColors.primary
-                                : HealthcareColors.border,
-                          ),
-                          onSelected: (_) =>
-                              setState(() => _selectedGroup = group),
-                        );
-                      },
-                    ),
-                  ),
-                  const SizedBox(height: 14),
                 ],
+              ),
+            ),
+          ),
+
+          // Filter Chips Kategori
+          SliverPadding(
+            padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
+            sliver: SliverToBoxAdapter(
+              child: SizedBox(
+                height: 38,
+                child: ListView.separated(
+                  scrollDirection: Axis.horizontal,
+                  itemCount: availableGroups.length,
+                  separatorBuilder: (_, _) => const SizedBox(width: 8),
+                  itemBuilder: (_, i) {
+                    final group = availableGroups[i];
+                    final selected = _selectedGroup == group;
+                    return ChoiceChip(
+                      label: Text(
+                        group == 'Semua'
+                            ? 'Semua (${mods.length})'
+                            : _shortGroupLabel(group),
+                      ),
+                      selected: selected,
+                      showCheckmark: false,
+                      selectedColor: HealthcareColors.primary,
+                      backgroundColor: HealthcareColors.surface,
+                      labelStyle: TextStyle(
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w700,
+                        color: selected
+                            ? Colors.white
+                            : HealthcareColors.textSecondary,
+                      ),
+                      side: BorderSide(
+                        color: selected
+                            ? HealthcareColors.primary
+                            : HealthcareColors.border,
+                      ),
+                      onSelected: (_) => setState(() => _selectedGroup = group),
+                    );
+                  },
+                ),
               ),
             ),
           ),
@@ -406,13 +314,13 @@ class _BooksHubScreenState extends State<BooksHubScreen> {
             )
           else
             SliverPadding(
-              padding: const EdgeInsets.fromLTRB(16, 0, 16, 28),
+              padding: const EdgeInsets.fromLTRB(16, 2, 16, 28),
               sliver: SliverGrid(
                 gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
                   crossAxisCount: 2,
                   mainAxisSpacing: 12,
                   crossAxisSpacing: 12,
-                  childAspectRatio: 0.96,
+                  childAspectRatio: 0.95,
                 ),
                 delegate: SliverChildBuilderDelegate(
                   (context, index) {
@@ -421,8 +329,8 @@ class _BooksHubScreenState extends State<BooksHubScreen> {
                     final (accent, softBg, darkText) =
                         _groupPalette(mod.groupName);
                     final fillRatio = count == 0
-                        ? 0.04
-                        : (count / maxCount).clamp(0.12, 1.0);
+                        ? 0.05
+                        : (count / maxCount).clamp(0.14, 1.0);
 
                     return _ModernPokjaBookCard(
                       module: mod,
@@ -468,135 +376,119 @@ class _ModernPokjaBookCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(22),
-        child: Ink(
-          padding: const EdgeInsets.all(14),
-          decoration: BoxDecoration(
-            color: HealthcareColors.surface,
-            borderRadius: BorderRadius.circular(22),
-            border: Border.all(color: HealthcareColors.border),
-            boxShadow: const [
-              BoxShadow(
-                color: Color(0x0B162622),
-                blurRadius: 14,
-                offset: Offset(0, 6),
+    return HealthcareCard(
+      radius: 24,
+      padding: const EdgeInsets.all(14),
+      onTap: onTap,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Container(
+                width: 46,
+                height: 46,
+                decoration: BoxDecoration(
+                  color: softBgColor,
+                  borderRadius: BorderRadius.circular(16),
+                ),
+                child: Icon(
+                  module.icon,
+                  color: accentColor,
+                  size: 22,
+                ),
+              ),
+              const Spacer(),
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 9,
+                  vertical: 4,
+                ),
+                decoration: BoxDecoration(
+                  color: count > 0
+                      ? softBgColor
+                      : HealthcareColors.surfaceSubtle,
+                  borderRadius: BorderRadius.circular(999),
+                ),
+                child: Text(
+                  '$count',
+                  style: TextStyle(
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w800,
+                    color: count > 0
+                        ? darkTextColor
+                        : HealthcareColors.textMuted,
+                  ),
+                ),
               ),
             ],
           ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // Top row: Icon container + count pill
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Container(
-                    width: 44,
-                    height: 44,
-                    decoration: BoxDecoration(
-                      color: softBgColor,
-                      borderRadius: BorderRadius.circular(14),
-                    ),
-                    child: Icon(
-                      module.icon,
-                      color: accentColor,
-                      size: 22,
-                    ),
-                  ),
-                  const Spacer(),
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 9,
-                      vertical: 4,
-                    ),
-                    decoration: BoxDecoration(
-                      color: count > 0
-                          ? softBgColor
-                          : HealthcareColors.surfaceSubtle,
-                      borderRadius: BorderRadius.circular(999),
-                    ),
-                    child: Text(
-                      '$count data',
-                      style: TextStyle(
-                        fontSize: 11,
-                        fontWeight: FontWeight.w800,
-                        color: count > 0
-                            ? darkTextColor
-                            : HealthcareColors.textMuted,
-                      ),
-                    ),
-                  ),
-                ],
+          const SizedBox(height: 12),
+          Text(
+            shortGroup.toUpperCase(),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              fontSize: 9.5,
+              fontWeight: FontWeight.w800,
+              letterSpacing: 0.7,
+              color: accentColor,
+            ),
+          ),
+          const SizedBox(height: 4),
+          Expanded(
+            child: Text(
+              module.shortTitle,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                fontSize: 14,
+                fontWeight: FontWeight.w800,
+                color: HealthcareColors.textPrimary,
+                height: 1.25,
+                letterSpacing: -0.2,
               ),
-              const SizedBox(height: 12),
-
-              // Category label
-              Text(
-                shortGroup.toUpperCase(),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  fontSize: 9.5,
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: 0.7,
+            ),
+          ),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(99),
+            child: LinearProgressIndicator(
+              value: fillRatio,
+              minHeight: 5,
+              backgroundColor: HealthcareColors.surfaceSubtle,
+              valueColor: AlwaysStoppedAnimation<Color>(accentColor),
+            ),
+          ),
+          const SizedBox(height: 8),
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  '${module.fields.length} kolom',
+                  style: const TextStyle(
+                    fontSize: 11,
+                    color: HealthcareColors.textMuted,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+              Container(
+                width: 24,
+                height: 24,
+                decoration: BoxDecoration(
+                  color: softBgColor,
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(
+                  Icons.arrow_forward_rounded,
+                  size: 13.5,
                   color: accentColor,
                 ),
               ),
-              const SizedBox(height: 4),
-
-              // Book title
-              Expanded(
-                child: Text(
-                  module.shortTitle,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w800,
-                    color: HealthcareColors.textPrimary,
-                    height: 1.25,
-                    letterSpacing: -0.2,
-                  ),
-                ),
-              ),
-
-              // Progress bar + footer
-              ClipRRect(
-                borderRadius: BorderRadius.circular(99),
-                child: LinearProgressIndicator(
-                  value: fillRatio,
-                  minHeight: 5,
-                  backgroundColor: HealthcareColors.surfaceSubtle,
-                  valueColor: AlwaysStoppedAnimation<Color>(accentColor),
-                ),
-              ),
-              const SizedBox(height: 8),
-              Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      '${module.fields.length} kolom',
-                      style: const TextStyle(
-                        fontSize: 11,
-                        color: HealthcareColors.textMuted,
-                        fontWeight: FontWeight.w500,
-                      ),
-                    ),
-                  ),
-                  Icon(
-                    Icons.arrow_forward_rounded,
-                    size: 16,
-                    color: accentColor,
-                  ),
-                ],
-              ),
             ],
           ),
-        ),
+        ],
       ),
     );
   }

@@ -26,6 +26,7 @@ class HealthcareCard extends StatelessWidget {
   final EdgeInsetsGeometry padding;
   final Color? color;
   final Color? borderColor;
+  final double radius;
   final VoidCallback? onTap;
 
   const HealthcareCard({
@@ -34,6 +35,7 @@ class HealthcareCard extends StatelessWidget {
     this.padding = const EdgeInsets.all(16),
     this.color,
     this.borderColor,
+    this.radius = 24,
     this.onTap,
   });
 
@@ -41,15 +43,16 @@ class HealthcareCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final decoration = BoxDecoration(
       color: color ?? HealthcareColors.surface,
-      borderRadius: BorderRadius.circular(20),
+      borderRadius: BorderRadius.circular(radius),
       border: Border.all(
-        color: borderColor ?? HealthcareColors.border,
+        color: borderColor ?? HealthcareColors.border.withValues(alpha: 0.75),
         width: 1,
       ),
       boxShadow: const [
         BoxShadow(
-          color: Color(0x0A162622),
-          blurRadius: 16,
+          color: Color(0x0B0F2922),
+          blurRadius: 20,
+          spreadRadius: 0,
           offset: Offset(0, 6),
         ),
       ],
@@ -67,7 +70,7 @@ class HealthcareCard extends StatelessWidget {
       color: Colors.transparent,
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(radius),
         child: Ink(
           decoration: decoration,
           padding: padding,
@@ -80,7 +83,6 @@ class HealthcareCard extends StatelessWidget {
 
 enum BannerTone { alert, warning, info, success }
 
-/// Terinspirasi langsung dari `SafetyBanner` pada referensi UI Flutter Healthcare.
 class SafetyBanner extends StatelessWidget {
   final String title;
   final String subtitle;
@@ -132,22 +134,22 @@ class SafetyBanner extends StatelessWidget {
       color: Colors.transparent,
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(20),
         child: Ink(
           decoration: BoxDecoration(
             color: bg,
-            borderRadius: BorderRadius.circular(18),
+            borderRadius: BorderRadius.circular(20),
             border: Border.all(color: border),
           ),
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
           child: Row(
             children: [
               Container(
-                width: 36,
-                height: 36,
+                width: 38,
+                height: 38,
                 decoration: BoxDecoration(
                   color: fg.withValues(alpha: 0.12),
-                  borderRadius: BorderRadius.circular(12),
+                  borderRadius: BorderRadius.circular(14),
                 ),
                 child: Icon(icon ?? defaultIcon, color: fg, size: 20),
               ),
@@ -170,7 +172,7 @@ class SafetyBanner extends StatelessWidget {
                       style: TextStyle(
                         color: fg.withValues(alpha: 0.85),
                         fontSize: 12,
-                        height: 1.3,
+                        height: 1.35,
                       ),
                     ),
                   ],
@@ -200,7 +202,6 @@ class MetricCellData {
   });
 }
 
-/// Terinspirasi langsung dari `MeasurementRow` pada referensi UI Flutter Healthcare.
 class MeasurementRowCard extends StatelessWidget {
   final List<MetricCellData> metrics;
 
@@ -209,14 +210,14 @@ class MeasurementRowCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return HealthcareCard(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 15),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 16),
       child: Row(
         children: [
           for (var i = 0; i < metrics.length; i++) ...[
             if (i > 0)
               Container(
                 width: 1,
-                height: 44,
+                height: 40,
                 margin: const EdgeInsets.symmetric(horizontal: 10),
                 color: HealthcareColors.border,
               ),
@@ -230,7 +231,7 @@ class MeasurementRowCard extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
                       fontSize: 11.5,
-                      fontWeight: FontWeight.w500,
+                      fontWeight: FontWeight.w600,
                       color: HealthcareColors.textSecondary,
                     ),
                   ),
@@ -240,13 +241,13 @@ class MeasurementRowCard extends StatelessWidget {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
-                      fontSize: 22,
+                      fontSize: 21,
                       fontWeight: FontWeight.w800,
                       color: HealthcareColors.textPrimary,
                       letterSpacing: -0.5,
                     ),
                   ),
-                  const SizedBox(height: 2),
+                  const SizedBox(height: 1),
                   Text(
                     metrics[i].unit,
                     maxLines: 1,
@@ -261,6 +262,159 @@ class MeasurementRowCard extends StatelessWidget {
             ),
           ],
         ],
+      ),
+    );
+  }
+}
+
+/// Tombol aksi cepat melingkar/squircle lembut (terinspirasi konsep shortcut super-app)
+class SoftQuickActionButton extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final Color bgColor;
+  final Color iconColor;
+  final VoidCallback onTap;
+
+  const SoftQuickActionButton({
+    super.key,
+    required this.icon,
+    required this.label,
+    required this.bgColor,
+    required this.iconColor,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Expanded(
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(16),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 2),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 44,
+                height: 44,
+                decoration: BoxDecoration(
+                  color: bgColor,
+                  borderRadius: BorderRadius.circular(15),
+                ),
+                child: Icon(icon, color: iconColor, size: 21),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w700,
+                  color: HealthcareColors.textPrimary,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Ikon layanan squircle lembut untuk grid 4 kolom di beranda
+class SoftServiceIconTile extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final Color bgColor;
+  final Color iconColor;
+  final int? badgeCount;
+  final VoidCallback onTap;
+
+  const SoftServiceIconTile({
+    super.key,
+    required this.icon,
+    required this.label,
+    required this.bgColor,
+    required this.iconColor,
+    required this.onTap,
+    this.badgeCount,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(18),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 2),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Stack(
+              clipBehavior: Clip.none,
+              children: [
+                Container(
+                  width: 52,
+                  height: 52,
+                  decoration: BoxDecoration(
+                    color: bgColor,
+                    borderRadius: BorderRadius.circular(18),
+                  ),
+                  child: Icon(icon, color: iconColor, size: 24),
+                ),
+                if (badgeCount != null && badgeCount! > 0)
+                  Positioned(
+                    right: -5,
+                    top: -5,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 6,
+                        vertical: 2,
+                      ),
+                      decoration: BoxDecoration(
+                        color: HealthcareColors.surface,
+                        borderRadius: BorderRadius.circular(999),
+                        border: Border.all(
+                          color: iconColor.withValues(alpha: 0.28),
+                        ),
+                        boxShadow: const [
+                          BoxShadow(
+                            color: Color(0x12000000),
+                            blurRadius: 6,
+                            offset: Offset(0, 2),
+                          ),
+                        ],
+                      ),
+                      child: Text(
+                        '$badgeCount',
+                        style: TextStyle(
+                          fontSize: 9.5,
+                          fontWeight: FontWeight.w800,
+                          color: iconColor,
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 7),
+            Text(
+              label,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                fontSize: 11,
+                fontWeight: FontWeight.w600,
+                height: 1.2,
+                color: HealthcareColors.textPrimary,
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -332,25 +486,14 @@ class HealthcareSectionHeader extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Row(
-                children: [
-                  const Icon(
-                    Icons.auto_awesome,
-                    size: 14,
-                    color: HealthcareColors.primary,
-                  ),
-                  const SizedBox(width: 6),
-                  Expanded(
-                    child: Text(
-                      title,
-                      style: const TextStyle(
-                        fontSize: 14.5,
-                        fontWeight: FontWeight.w700,
-                        color: HealthcareColors.textPrimary,
-                      ),
-                    ),
-                  ),
-                ],
+              Text(
+                title,
+                style: const TextStyle(
+                  fontSize: 15.5,
+                  fontWeight: FontWeight.w800,
+                  color: HealthcareColors.textPrimary,
+                  letterSpacing: -0.2,
+                ),
               ),
               if (subtitle != null) ...[
                 const SizedBox(height: 2),
