@@ -92,29 +92,36 @@ class DashboardScreen extends StatelessWidget {
       child: ListView(
         padding: const EdgeInsets.only(bottom: 32),
         children: [
-          // 1. Curved Soft Header + Overlapping Floating Bar (inspirasi struktur super-app lembut)
+          // 1. Curved Soft Header + Floating Card (tanpa tumpang tindih di semua ukuran layar & font)
           Stack(
-            clipBehavior: Clip.none,
             children: [
-              Container(
-                width: double.infinity,
-                padding: EdgeInsets.fromLTRB(18, topPad + 16, 18, 72),
-                decoration: const BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                    colors: [
-                      HealthcareColors.primary,
-                      HealthcareColors.primaryDark,
-                    ],
-                  ),
-                  borderRadius: BorderRadius.vertical(
-                    bottom: Radius.circular(32),
+              Positioned(
+                top: 0,
+                left: 0,
+                right: 0,
+                bottom: 76,
+                child: Container(
+                  decoration: const BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                      colors: [
+                        HealthcareColors.primary,
+                        HealthcareColors.primaryDark,
+                      ],
+                    ),
+                    borderRadius: BorderRadius.vertical(
+                      bottom: Radius.circular(32),
+                    ),
                   ),
                 ),
+              ),
+              Padding(
+                padding: EdgeInsets.fromLTRB(16, topPad + 16, 16, 0),
                 child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
+                    // Baris profil & ucapan otomatis
                     Row(
                       children: [
                         Container(
@@ -206,17 +213,18 @@ class DashboardScreen extends StatelessWidget {
                     ),
                     const SizedBox(height: 16),
 
-                    // Pill Search Bar lembut (tap untuk langsung ke direktori buku)
+                    // Pill Search Bar utuh & tidak pernah terpotong
                     Material(
                       color: Colors.white,
                       borderRadius: BorderRadius.circular(999),
+                      elevation: 0,
                       child: InkWell(
                         onTap: onOpenBooksTab,
                         borderRadius: BorderRadius.circular(999),
                         child: Padding(
                           padding: const EdgeInsets.symmetric(
-                            horizontal: 15,
-                            vertical: 11,
+                            horizontal: 14,
+                            vertical: 10,
                           ),
                           child: Row(
                             children: [
@@ -228,13 +236,16 @@ class DashboardScreen extends StatelessWidget {
                               const SizedBox(width: 10),
                               Expanded(
                                 child: Text(
-                                  'Cari ${mods.length} buku administrasi Pokja IV...',
+                                  'Cari ${mods.length} buku Pokja IV...',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
                                   style: const TextStyle(
                                     fontSize: 13,
                                     color: HealthcareColors.textMuted,
                                   ),
                                 ),
                               ),
+                              const SizedBox(width: 8),
                               GestureDetector(
                                 onTap: onOpenQrScanner,
                                 child: Container(
@@ -272,90 +283,84 @@ class DashboardScreen extends StatelessWidget {
                         ),
                       ),
                     ),
-                  ],
-                ),
-              ),
+                    const SizedBox(height: 14),
 
-              // Floating Ringkasan + Aksi Cepat Card (mengambang lembut menimpa kurva header)
-              Positioned(
-                left: 16,
-                right: 16,
-                bottom: -64,
-                child: HealthcareCard(
-                  radius: 24,
-                  padding: const EdgeInsets.fromLTRB(14, 14, 14, 12),
-                  child: Column(
-                    children: [
-                      // Baris metrik ringkas
-                      Row(
+                    // Floating Ringkasan + Aksi Cepat Card (mengambang rapi di tepi bawah kurva header)
+                    HealthcareCard(
+                      radius: 24,
+                      padding: const EdgeInsets.fromLTRB(14, 14, 14, 12),
+                      child: Column(
                         children: [
-                          _miniMetric(
-                            'Total Data',
-                            '${dash?.totalRecords ?? 0}',
-                            HealthcareColors.primary,
+                          Row(
+                            children: [
+                              _miniMetric(
+                                'Total Data',
+                                '${dash?.totalRecords ?? 0}',
+                                HealthcareColors.primary,
+                              ),
+                              _verticalDivider(),
+                              _miniMetric(
+                                'Buku Terisi',
+                                '${dash?.filledBooksCount ?? 0}/${mods.length}',
+                                const Color(0xFF1E5E96),
+                              ),
+                              _verticalDivider(),
+                              _miniMetric(
+                                '30 Hari',
+                                '${dash?.activity30Days ?? 0} log',
+                                const Color(0xFFB36216),
+                              ),
+                            ],
                           ),
-                          _verticalDivider(),
-                          _miniMetric(
-                            'Buku Terisi',
-                            '${dash?.filledBooksCount ?? 0}/${mods.length}',
-                            const Color(0xFF1E5E96),
-                          ),
-                          _verticalDivider(),
-                          _miniMetric(
-                            '30 Hari',
-                            '${dash?.activity30Days ?? 0} log',
-                            const Color(0xFFB36216),
+                          const SizedBox(height: 12),
+                          const Divider(height: 1),
+                          const SizedBox(height: 8),
+                          Row(
+                            children: [
+                              SoftQuickActionButton(
+                                icon: Icons.qr_code_scanner_rounded,
+                                label: 'Scan QR',
+                                bgColor: HealthcareColors.pastelMint,
+                                iconColor: HealthcareColors.primary,
+                                onTap: onOpenQrScanner,
+                              ),
+                              SoftQuickActionButton(
+                                icon: Icons.map_outlined,
+                                label: 'Survei',
+                                bgColor: HealthcareColors.pastelSky,
+                                iconColor: const Color(0xFF1E5E96),
+                                onTap: onOpenSurveyMap,
+                              ),
+                              SoftQuickActionButton(
+                                icon: Icons.picture_as_pdf_outlined,
+                                label: 'PDF 17',
+                                bgColor: HealthcareColors.pastelPeach,
+                                iconColor: const Color(0xFFB36216),
+                                onTap: onExportAllPdf,
+                              ),
+                              SoftQuickActionButton(
+                                icon: user?.isAdmin == true
+                                    ? Icons.cloud_upload_outlined
+                                    : Icons.grid_view_rounded,
+                                label: user?.isAdmin == true ? 'Backup' : 'Buku',
+                                bgColor: HealthcareColors.pastelLavender,
+                                iconColor: const Color(0xFF6342A8),
+                                onTap: user?.isAdmin == true
+                                    ? () => _handleQuickBackup(context)
+                                    : onOpenBooksTab,
+                              ),
+                            ],
                           ),
                         ],
                       ),
-                      const SizedBox(height: 12),
-                      const Divider(height: 1),
-                      const SizedBox(height: 8),
-                      // Baris 4 aksi cepat melingkar lembut
-                      Row(
-                        children: [
-                          SoftQuickActionButton(
-                            icon: Icons.qr_code_scanner_rounded,
-                            label: 'Scan QR',
-                            bgColor: HealthcareColors.pastelMint,
-                            iconColor: HealthcareColors.primary,
-                            onTap: onOpenQrScanner,
-                          ),
-                          SoftQuickActionButton(
-                            icon: Icons.map_outlined,
-                            label: 'Survei',
-                            bgColor: HealthcareColors.pastelSky,
-                            iconColor: const Color(0xFF1E5E96),
-                            onTap: onOpenSurveyMap,
-                          ),
-                          SoftQuickActionButton(
-                            icon: Icons.picture_as_pdf_outlined,
-                            label: 'PDF 17',
-                            bgColor: HealthcareColors.pastelPeach,
-                            iconColor: const Color(0xFFB36216),
-                            onTap: onExportAllPdf,
-                          ),
-                          SoftQuickActionButton(
-                            icon: user?.isAdmin == true
-                                ? Icons.cloud_upload_outlined
-                                : Icons.grid_view_rounded,
-                            label: user?.isAdmin == true ? 'Backup' : 'Buku',
-                            bgColor: HealthcareColors.pastelLavender,
-                            iconColor: const Color(0xFF6342A8),
-                            onTap: user?.isAdmin == true
-                                ? () => _handleQuickBackup(context)
-                                : onOpenBooksTab,
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
+                    ),
+                  ],
                 ),
               ),
             ],
           ),
 
-          const SizedBox(height: 78),
+          const SizedBox(height: 16),
 
           // Body konten dengan padding lembut
           Padding(
