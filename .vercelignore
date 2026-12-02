@@ -1,0 +1,6 @@
+flutter_app
+scripts
+.github
+*.apk
+*.jks
+*.keystore

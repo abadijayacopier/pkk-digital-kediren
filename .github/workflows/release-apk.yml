@@ -1,0 +1,187 @@
+name: Build & Release Android APK
+
+on:
+  push:
+    tags:
+      - 'v*.*.*'
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Versi rilis (contoh: 1.0.1)'
+        required: true
+        type: string
+      build_number:
+        description: 'Build number dasar (contoh: 2)'
+        required: true
+        type: string
+      release_notes:
+        description: 'Catatan pembaruan untuk ditampilkan di dialog auto-update'
+        required: false
+        default: 'Peningkatan performa, stabilitas, dan pembaruan fitur PKK Digital Kediren.'
+        type: string
+      force_update:
+        description: 'Jadikan update wajib (pengguna tidak bisa melewati dialog update)'
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: 'stable'
+          cache: true
+
+      - name: Determine release metadata
+        id: meta
+        shell: bash
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            VERSION="${{ inputs.version }}"
+            BUILD_NUM="${{ inputs.build_number }}"
+            TAG="v${VERSION#v}"
+            FORCE="${{ inputs.force_update }}"
+            NOTES="${{ inputs.release_notes }}"
+          else
+            TAG="${GITHUB_REF_NAME}"
+            VERSION="${TAG#v}"
+            BUILD_NUM=$(grep -E '^version:' flutter_app/pubspec.yaml | head -n1 | awk -F'+' '{print $2}' | tr -d '[:space:]')
+            BUILD_NUM="${BUILD_NUM:-1}"
+            FORCE="false"
+            NOTES=$(git log -1 --pretty=%B)
+            if echo "$NOTES" | grep -qi '\[FORCE\]'; then
+              FORCE="true"
+            fi
+          fi
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "build_number=$BUILD_NUM" >> "$GITHUB_OUTPUT"
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "force_update=$FORCE" >> "$GITHUB_OUTPUT"
+          {
+            echo "release_notes<<EOF_NOTES"
+            echo "$NOTES"
+            echo "EOF_NOTES"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Configure Android release keystore (if secrets provided)
+        shell: bash
+        working-directory: flutter_app/android
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASS: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          if [ -n "$KEYSTORE_B64" ] && [ -n "$KEYSTORE_PASS" ] && [ -n "$KEY_ALIAS" ] && [ -n "$KEY_PASS" ]; then
+            echo "$KEYSTORE_B64" | base64 -d > app/upload-keystore.jks
+            cat <<EOF > key.properties
+          storePassword=$KEYSTORE_PASS
+          keyPassword=$KEY_PASS
+          keyAlias=$KEY_ALIAS
+          storeFile=upload-keystore.jks
+          EOF
+            echo "Release keystore configured."
+          else
+            echo "::warning::GitHub Secrets ANDROID_KEYSTORE_* belum diisi. APK akan ditandatangani dengan debug key (tidak direkomendasikan untuk produksi auto-update)."
+          fi
+
+      - name: Install dependencies, analyze & test
+        working-directory: flutter_app
+        run: |
+          flutter pub get
+          flutter analyze
+          flutter test
+
+      - name: Build Split Release APKs (arm64-v8a & armeabi-v7a)
+        working-directory: flutter_app
+        run: |
+          flutter build apk --release --split-per-abi \
+            --build-name="${{ steps.meta.outputs.version }}" \
+            --build-number="${{ steps.meta.outputs.build_number }}"
+
+      - name: Prepare release artifacts and version.json
+        shell: bash
+        env:
+          TAG: ${{ steps.meta.outputs.tag }}
+          VERSION: ${{ steps.meta.outputs.version }}
+          BUILD_NUM: ${{ steps.meta.outputs.build_number }}
+          FORCE_UPDATE: ${{ steps.meta.outputs.force_update }}
+          RELEASE_NOTES: ${{ steps.meta.outputs.release_notes }}
+          REPO: ${{ github.repository }}
+        run: |
+          mkdir -p release_dist
+          ARM64_SRC="flutter_app/build/app/outputs/flutter-apk/app-arm64-v8a-release.apk"
+          ARM32_SRC="flutter_app/build/app/outputs/flutter-apk/app-armeabi-v7a-release.apk"
+
+          ARM64_NAME="pkk-digital-${TAG}-arm64-v8a.apk"
+          ARM32_NAME="pkk-digital-${TAG}-armeabi-v7a.apk"
+
+          cp "$ARM64_SRC" "release_dist/$ARM64_NAME"
+          cp "$ARM32_SRC" "release_dist/$ARM32_NAME"
+
+          ARM64_SHA=$(sha256sum "release_dist/$ARM64_NAME" | awk '{print $1}')
+          ARM32_SHA=$(sha256sum "release_dist/$ARM32_NAME" | awk '{print $1}')
+          ARM64_SIZE=$(stat -c%s "release_dist/$ARM64_NAME")
+          ARM32_SIZE=$(stat -c%s "release_dist/$ARM32_NAME")
+
+          python3 - <<PY
+          import json, os, datetime
+          tag = os.environ["TAG"]
+          repo = os.environ["REPO"]
+          base = f"https://github.com/{repo}/releases/download/{tag}"
+          data = {
+              "version": os.environ["VERSION"],
+              "build_number": int(os.environ["BUILD_NUM"]),
+              "force_update": os.environ["FORCE_UPDATE"].lower() == "true",
+              "release_date": datetime.datetime.now(datetime.timezone.utc).isoformat(),
+              "release_notes": os.environ["RELEASE_NOTES"].strip(),
+              "apks": {
+                  "arm64-v8a": {
+                      "file_name": "${ARM64_NAME}",
+                      "url": f"{base}/${ARM64_NAME}",
+                      "sha256": "${ARM64_SHA}",
+                      "size": int("${ARM64_SIZE}"),
+                  },
+                  "armeabi-v7a": {
+                      "file_name": "${ARM32_NAME}",
+                      "url": f"{base}/${ARM32_NAME}",
+                      "sha256": "${ARM32_SHA}",
+                      "size": int("${ARM32_SIZE}"),
+                  },
+              },
+          }
+          with open("release_dist/version.json", "w", encoding="utf-8") as f:
+              json.dump(data, f, indent=2, ensure_ascii=False)
+          print(json.dumps(data, indent=2, ensure_ascii=False))
+          PY
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.meta.outputs.tag }}
+          name: "PKK Digital Kediren ${{ steps.meta.outputs.tag }}"
+          body: |
+            ### Pembaruan PKK Digital Desa Kediren ${{ steps.meta.outputs.tag }}
+
+            ${{ steps.meta.outputs.release_notes }}
+
+            ---
+            - Aplikasi akan otomatis mendeteksi pembaruan ini saat dibuka dan mengunduh APK sesuai arsitektur HP (`arm64-v8a` / `armeabi-v7a`) dengan verifikasi SHA-256.
+          files: |
+            release_dist/version.json
+            release_dist/*.apk
