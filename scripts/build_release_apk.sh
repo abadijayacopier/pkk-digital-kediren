@@ -21,19 +21,26 @@ cd "$APP_DIR"
 flutter pub get
 flutter analyze
 flutter test
+flutter build apk --release \
+  --build-name="$VERSION" \
+  --build-number="$BUILD_NUMBER"
 flutter build apk --release --split-per-abi \
   --build-name="$VERSION" \
   --build-number="$BUILD_NUMBER"
 
 mkdir -p "$OUT_DIR"
+UNIV_NAME="pkk-digital-${TAG}-universal.apk"
 ARM64_NAME="pkk-digital-${TAG}-arm64-v8a.apk"
 ARM32_NAME="pkk-digital-${TAG}-armeabi-v7a.apk"
 
+cp "build/app/outputs/flutter-apk/app-release.apk" "$OUT_DIR/$UNIV_NAME"
 cp "build/app/outputs/flutter-apk/app-arm64-v8a-release.apk" "$OUT_DIR/$ARM64_NAME"
 cp "build/app/outputs/flutter-apk/app-armeabi-v7a-release.apk" "$OUT_DIR/$ARM32_NAME"
 
+UNIV_SHA=$(sha256sum "$OUT_DIR/$UNIV_NAME" | awk '{print $1}')
 ARM64_SHA=$(sha256sum "$OUT_DIR/$ARM64_NAME" | awk '{print $1}')
 ARM32_SHA=$(sha256sum "$OUT_DIR/$ARM32_NAME" | awk '{print $1}')
+UNIV_SIZE=$(stat -c%s "$OUT_DIR/$UNIV_NAME" 2>/dev/null || stat -f%z "$OUT_DIR/$UNIV_NAME")
 ARM64_SIZE=$(stat -c%s "$OUT_DIR/$ARM64_NAME" 2>/dev/null || stat -f%z "$OUT_DIR/$ARM64_NAME")
 ARM32_SIZE=$(stat -c%s "$OUT_DIR/$ARM32_NAME" 2>/dev/null || stat -f%z "$OUT_DIR/$ARM32_NAME")
 
@@ -47,6 +54,12 @@ data = {
     "release_date": datetime.datetime.now(datetime.timezone.utc).isoformat(),
     "release_notes": """${RELEASE_NOTES}""".strip(),
     "apks": {
+        "universal": {
+            "file_name": "${UNIV_NAME}",
+            "url": f"{base}/${UNIV_NAME}",
+            "sha256": "${UNIV_SHA}",
+            "size": int("${UNIV_SIZE}"),
+        },
         "arm64-v8a": {
             "file_name": "${ARM64_NAME}",
             "url": f"{base}/${ARM64_NAME}",

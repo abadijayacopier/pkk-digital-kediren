@@ -107,9 +107,12 @@ jobs:
           flutter analyze
           flutter test
 
-      - name: Build Split Release APKs (arm64-v8a & armeabi-v7a)
+      - name: Build Universal & Split Release APKs
         working-directory: flutter_app
         run: |
+          flutter build apk --release \
+            --build-name="${{ steps.meta.outputs.version }}" \
+            --build-number="${{ steps.meta.outputs.build_number }}"
           flutter build apk --release --split-per-abi \
             --build-name="${{ steps.meta.outputs.version }}" \
             --build-number="${{ steps.meta.outputs.build_number }}"
@@ -125,17 +128,22 @@ jobs:
           REPO: ${{ github.repository }}
         run: |
           mkdir -p release_dist
+          UNIV_SRC="flutter_app/build/app/outputs/flutter-apk/app-release.apk"
           ARM64_SRC="flutter_app/build/app/outputs/flutter-apk/app-arm64-v8a-release.apk"
           ARM32_SRC="flutter_app/build/app/outputs/flutter-apk/app-armeabi-v7a-release.apk"
 
+          UNIV_NAME="pkk-digital-${TAG}-universal.apk"
           ARM64_NAME="pkk-digital-${TAG}-arm64-v8a.apk"
           ARM32_NAME="pkk-digital-${TAG}-armeabi-v7a.apk"
 
+          cp "$UNIV_SRC" "release_dist/$UNIV_NAME"
           cp "$ARM64_SRC" "release_dist/$ARM64_NAME"
           cp "$ARM32_SRC" "release_dist/$ARM32_NAME"
 
+          UNIV_SHA=$(sha256sum "release_dist/$UNIV_NAME" | awk '{print $1}')
           ARM64_SHA=$(sha256sum "release_dist/$ARM64_NAME" | awk '{print $1}')
           ARM32_SHA=$(sha256sum "release_dist/$ARM32_NAME" | awk '{print $1}')
+          UNIV_SIZE=$(stat -c%s "release_dist/$UNIV_NAME")
           ARM64_SIZE=$(stat -c%s "release_dist/$ARM64_NAME")
           ARM32_SIZE=$(stat -c%s "release_dist/$ARM32_NAME")
 
@@ -151,6 +159,12 @@ jobs:
               "release_date": datetime.datetime.now(datetime.timezone.utc).isoformat(),
               "release_notes": os.environ["RELEASE_NOTES"].strip(),
               "apks": {
+                  "universal": {
+                      "file_name": "${UNIV_NAME}",
+                      "url": f"{base}/${UNIV_NAME}",
+                      "sha256": "${UNIV_SHA}",
+                      "size": int("${UNIV_SIZE}"),
+                  },
                   "arm64-v8a": {
                       "file_name": "${ARM64_NAME}",
                       "url": f"{base}/${ARM64_NAME}",
@@ -181,7 +195,8 @@ jobs:
             ${{ steps.meta.outputs.release_notes }}
 
             ---
-            - Aplikasi akan otomatis mendeteksi pembaruan ini saat dibuka dan mengunduh APK sesuai arsitektur HP (`arm64-v8a` / `armeabi-v7a`) dengan verifikasi SHA-256.
+            - **Rekomendasi untuk instalasi manual (semua HP Android):** unduh `pkk-digital-${{ steps.meta.outputs.tag }}-universal.apk`.
+            - **Auto-Update di dalam aplikasi:** otomatis memilih versi paling ringan sesuai arsitektur HP (`arm64-v8a` / `armeabi-v7a` / `universal`) dengan verifikasi SHA-256.
           files: |
             release_dist/version.json
             release_dist/*.apk
