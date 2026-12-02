@@ -25,9 +25,6 @@ class AppConfig {
   static String get githubLatestReleaseApiUrl =>
       'https://api.github.com/repos/$githubOwner/$githubRepo/releases/latest';
 
-  static String get githubRepoUrl =>
-      'https://github.com/$githubOwner/$githubRepo';
-
   /// Koordinat default Desa Kediren, Kecamatan Lembeyan, Kabupaten Magetan
   static const double defaultLatitude = -7.7165;
   static const double defaultLongitude = 111.4045;

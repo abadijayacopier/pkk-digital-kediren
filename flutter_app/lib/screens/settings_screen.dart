@@ -1,7 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
-import 'package:url_launcher/url_launcher.dart';
-import '../config/app_config.dart';
 import '../models/village_profile.dart';
 import '../state/app_controller.dart';
 import '../theme/healthcare_theme.dart';
@@ -494,28 +492,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   ),
                 ),
                 const SizedBox(height: 14),
-                Row(
-                  children: [
-                    Expanded(
-                      child: OutlinedButton.icon(
-                        onPressed: () async {
-                          await launchUrl(
-                            Uri.parse(AppConfig.githubRepoUrl),
-                            mode: LaunchMode.externalApplication,
-                          );
-                        },
-                        icon: const Icon(Icons.open_in_new_rounded, size: 17),
-                        label: const Text('GitHub Rilis'),
-                      ),
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: FilledButton(
-                        onPressed: () => Navigator.of(ctx).pop(),
-                        child: const Text('Tutup'),
-                      ),
-                    ),
-                  ],
+                SizedBox(
+                  width: double.infinity,
+                  child: FilledButton(
+                    onPressed: () => Navigator.of(ctx).pop(),
+                    child: const Text('Tutup'),
+                  ),
                 ),
               ],
             ),
@@ -629,7 +611,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             subtitle: Text(
               installed != null
                   ? '${installed.displayVersion} · ABI ${installed.primaryAbi}'
-                  : 'Cek rilis terbaru dari GitHub Releases',
+                  : 'Periksa pembaruan versi terbaru dari server',
               style: const TextStyle(fontSize: 12),
             ),
             trailing: c.checkingUpdate

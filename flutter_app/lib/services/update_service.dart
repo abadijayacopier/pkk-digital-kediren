@@ -231,7 +231,7 @@ class UpdateService {
     final tagName = (data['tag_name'] ?? '').toString().trim();
     if (tagName.isEmpty) return null;
     final cleanVersion = tagName.replaceFirst(RegExp(r'^[vV]'), '');
-    final body = (data['body'] ?? 'Pembaruan terbaru tersedia di GitHub Releases.')
+    final body = (data['body'] ?? 'Pembaruan terbaru aplikasi PKK Digital tersedia.')
         .toString();
     final force = body.toUpperCase().contains('[FORCE]');
     final publishedAt = data['published_at']?.toString();
